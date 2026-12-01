@@ -9,8 +9,15 @@ node_modules/
 # Env / secrets
 .env
 .env.*
+# ...but placeholder templates are documentation, not secrets
+!.env.example
+!**/.env.example
 
 # IDE
 .idea/
 .vscode/
 *.swp
+
+# Python
+__pycache__/
+*.pyc

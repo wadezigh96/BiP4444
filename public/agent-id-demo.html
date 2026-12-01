@@ -76,13 +76,56 @@
       <div id="freezeResult" style="margin-top:1rem;"></div>
     </div>
 
+    <div class="card">
+      <h2>6 · Inscription Marketplace — commerce behind the PASS</h2>
+      <p class="muted">User → <strong>Binance Agentic Wallet</strong> (Agent ID) → <strong>BIP4444 PASS</strong> (the gate above) →
+      this marketplace. Inscribe content on-chain, list it, and trade it for BNB — every action first resolves your PASS
+      through the gate and fails closed without one. <strong>Founding rule: the first 44 inscriptions are free;
+      from #45 the mint fee is 0.004 BNB</strong> (to the BIP4444 Treasury Safe). Sales carry a 2.5% protocol fee;
+      seller proceeds are pull-based.</p>
+      <p><a href="./marketplace.html"><strong>→ Open the full Marketplace dApp</strong></a> — the OpenSea-style market page:
+      inscription grid, live stats, and the agent layer made visible (who acted, for whom, under which capability).</p>
+      <p class="muted" id="marketNotice">Marketplace status: checking…</p>
+      <div id="passStatus" style="margin:0.6rem 0;"></div>
+      <p id="mintInfo"></p>
+
+      <h3>Inscribe</h3>
+      <label class="muted" for="inscribeText">Content (its keccak256 hash is stored on-chain)</label>
+      <input id="inscribeText" placeholder="e.g. BIP4444 founding inscription #1" autocomplete="off" />
+      <label class="muted" for="inscribeType">Content type</label>
+      <input id="inscribeType" value="text/plain" autocomplete="off" />
+      <label class="muted" for="inscribeUri">Payload URI (where the full content lives)</label>
+      <input id="inscribeUri" placeholder="ipfs://… or https://…" autocomplete="off" />
+      <button id="inscribeBtn" disabled>Inscribe</button>
+      <div id="inscribeResult" style="margin-top:1rem;"></div>
+
+      <h3>List / delist</h3>
+      <label class="muted" for="listId">Inscription ID</label>
+      <input id="listId" placeholder="e.g. 1" autocomplete="off" />
+      <label class="muted" for="listPrice">Price (BNB)</label>
+      <input id="listPrice" placeholder="e.g. 0.05" autocomplete="off" />
+      <button id="listBtn" disabled>List for sale</button>
+      <button id="delistBtn" disabled style="margin-left:0.5rem;">Delist</button>
+      <div id="listResult" style="margin-top:1rem;"></div>
+
+      <h3>Listings</h3>
+      <button id="refreshListingsBtn">Refresh listings</button>
+      <div id="listingsGrid" style="margin-top:1rem;"></div>
+      <div id="myInscriptions" style="margin-top:1rem;"></div>
+
+      <h3>Proceeds</h3>
+      <p class="muted" id="pendingInfo">Connect a wallet to see your pull balance.</p>
+      <button id="withdrawBtn" disabled>Withdraw proceeds</button>
+      <div id="withdrawResult" style="margin-top:1rem;"></div>
+    </div>
+
     <p class="muted"><a href="/">← Back</a> · Agent ID contract:
       <a href="https://bscscan.com/address/0x60b9262456de011f7d15a54cdd8c48baaa8b022f" target="_blank" rel="noopener">0x60b9…022f</a>
       · <a href="https://github.com/wadezigh96/BiP4444/blob/main/docs/AGENT_ID_HACKATHON.md" target="_blank" rel="noopener">How it works</a></p>
   </main>
 
   <script type="module">
-    import { checkAgentID, connectWallet, gateContract, readProvider, scopeFromLabel, GATE_ADDRESS } from "./js/agent-id-gate.js";
+    import { checkAgentID, connectWallet, gateContract, marketplaceContract, readProvider, scopeFromLabel, contentHashFromText, formatBNB, parseBNB, GATE_ADDRESS, MARKETPLACE_ADDRESS } from "./js/agent-id-gate.js";
 
     const $ = (id) => document.getElementById(id);
     let signer = null, myAddress = null;
@@ -124,6 +167,12 @@
         $("guardianBtn").disabled = !gateOn;
         $("freezeBtn").disabled = !gateOn;
         $("unfreezeBtn").disabled = !gateOn;
+        const marketOn = !!MARKETPLACE_ADDRESS;
+        $("inscribeBtn").disabled = !marketOn;
+        $("listBtn").disabled = !marketOn;
+        $("delistBtn").disabled = !marketOn;
+        $("withdrawBtn").disabled = !marketOn;
+        if (marketOn) { await refreshPassStatus(); await refreshPending(); }
       } catch (e) { el.innerHTML = '<span class="err">' + e.message + "</span>"; }
     };
 
@@ -174,6 +223,115 @@
         el.innerHTML = '<span class="ok">✓ Capability granted.</span> Tx: <code>' + receipt.hash + "</code>";
       } catch (e) { el.innerHTML = '<span class="err">' + (e.shortMessage || e.message) + "</span>"; }
     };
+
+    // ---------------------------------------------------------------------
+    // 6 · Inscription Marketplace
+    // ---------------------------------------------------------------------
+    async function refreshMarketInfo() {
+      const notice = $("marketNotice"), info = $("mintInfo");
+      if (!MARKETPLACE_ADDRESS) {
+        notice.innerHTML = "Marketplace is not deployed yet — this section activates once <code>MARKETPLACE_ADDRESS</code> is set in <code>public/js/agent-id-gate.js</code>. Nothing below is simulated: no fake listings, no fake prices.";
+        info.textContent = "";
+        $("listingsGrid").innerHTML = "";
+        return;
+      }
+      notice.innerHTML = "Marketplace live at <code>" + MARKETPLACE_ADDRESS + "</code>.";
+      try {
+        const market = marketplaceContract(readProvider());
+        const [total, quota, left, feeDue] = await Promise.all([
+          market.totalInscriptions(), market.freeMintQuota(), market.freeMintsRemaining(), market.mintFeeDue(),
+        ]);
+        info.innerHTML = left > 0n
+          ? '<span class="ok">🎉 Founding window open: ' + left.toString() + " of " + quota.toString() + " free mints left</span> · " + total.toString() + " inscriptions so far. Minting is free right now."
+          : "Free window over (" + total.toString() + " inscriptions). Mint fee: <strong>" + formatBNB(feeDue) + " BNB</strong> per inscription, paid to the Treasury Safe.";
+        await renderListings();
+      } catch (e) { info.innerHTML = '<span class="err">' + e.message + "</span>"; }
+    }
+
+    async function renderListings() {
+      const grid = $("listingsGrid"), mine = $("myInscriptions");
+      grid.innerHTML = "Loading listings…";
+      try {
+        const market = marketplaceContract(readProvider());
+        const total = Number(await market.totalInscriptions());
+        const start = Math.max(1, total - 59); // latest 60 inscriptions
+        let html = "", myHtml = "";
+        for (let id = total; id >= start; id--) {
+          const [insc, listing] = await Promise.all([market.inscriptionOf(id), market.listingOf(id)]);
+          if (listing.active) {
+            html += '<div class="card" style="margin:0.5rem 0;"><strong>Inscription #' + id + '</strong> · ' +
+              insc.contentType + '<br><span class="muted">Seller:</span> <code>' + listing.seller + '</code><br>' +
+              '<span class="muted">Price:</span> <strong>' + formatBNB(listing.price) + ' BNB</strong> ' +
+              '<button data-buy="' + id + '" data-price="' + listing.price.toString() + '"' + (signer ? "" : " disabled") + '>Buy</button></div>';
+          }
+          if (myAddress && insc.owner.toLowerCase() === myAddress.toLowerCase()) {
+            myHtml += '<div>#' + id + ' · ' + insc.contentType + (listing.active ? ' · <span class="muted">listed (escrowed)</span>' : '') + '</div>';
+          }
+        }
+        grid.innerHTML = html || '<span class="muted">No active listings right now.</span>';
+        mine.innerHTML = myAddress ? "<strong>Your inscriptions:</strong>" + (myHtml || '<span class="muted"> none yet.</span>') : "";
+        grid.querySelectorAll("[data-buy]").forEach((b) => { b.onclick = () => buyInscription(b); });
+      } catch (e) { grid.innerHTML = '<span class="err">' + e.message + "</span>"; }
+    }
+
+    async function refreshPassStatus() {
+      const el = $("passStatus");
+      try {
+        const market = marketplaceContract(readProvider());
+        const pass = await market.holdsPass(myAddress);
+        el.innerHTML = pass
+          ? '<span class="ok">✓ Your BIP4444 PASS is active</span> (Agent ID held + registered + not frozen) — you can inscribe, list and buy.'
+          : '<span class="err">✗ No active PASS for this wallet.</span> Hold an Agent ID and complete step 3 (register) first — marketplace actions will revert without it.';
+      } catch (e) { el.innerHTML = '<span class="err">' + e.message + "</span>"; }
+    }
+
+    async function refreshPending() {
+      try {
+        const market = marketplaceContract(readProvider());
+        const pending = await market.pendingWithdrawals(myAddress);
+        $("pendingInfo").innerHTML = "Your pull balance: <strong>" + formatBNB(pending) + " BNB</strong> (seller proceeds accumulate here; withdraw any time).";
+      } catch (e) { /* best-effort */ }
+    }
+
+    async function sendMarket(method, args, opts, el, okMsg) {
+      try {
+        const market = marketplaceContract(signer);
+        const tx = await market[method](...args, opts || {});
+        el.textContent = "Transaction sent: " + tx.hash + " — waiting for confirmation…";
+        await tx.wait();
+        el.innerHTML = '<span class="ok">✓ ' + okMsg + "</span>";
+        await refreshMarketInfo();
+        if (myAddress) { await refreshPassStatus(); await refreshPending(); }
+      } catch (e) { el.innerHTML = '<span class="err">' + (e.shortMessage || e.message) + "</span>"; }
+    }
+
+    $("refreshListingsBtn").onclick = () => refreshMarketInfo();
+
+    $("inscribeBtn").onclick = async () => {
+      const el = $("inscribeResult");
+      try {
+        const market = marketplaceContract(signer);
+        const feeDue = await market.mintFeeDue(); // 0 inside the free window, 0.004 BNB after #44
+        const hash = contentHashFromText($("inscribeText").value);
+        await sendMarket("inscribe", [hash, $("inscribeType").value.trim() || "text/plain", $("inscribeUri").value.trim(), 0], { value: feeDue }, el,
+          feeDue > 0n ? "Inscribed (mint fee " + formatBNB(feeDue) + " BNB paid to the Treasury Safe)." : "Inscribed — free Founding mint, no fee charged.");
+      } catch (e) { el.innerHTML = '<span class="err">' + (e.shortMessage || e.message) + "</span>"; }
+    };
+
+    $("listBtn").onclick = () => sendMarket("list",
+      [BigInt($("listId").value.trim()), parseBNB($("listPrice").value), 0], null, $("listResult"), "Listed. The inscription is escrowed by the marketplace until it sells or you delist.");
+
+    $("delistBtn").onclick = () => sendMarket("delist",
+      [BigInt($("listId").value.trim()), 0], null, $("listResult"), "Delisted. The inscription is back in your wallet.");
+
+    async function buyInscription(btn) {
+      const el = $("listResult");
+      await sendMarket("buy", [BigInt(btn.dataset.buy), 0], { value: BigInt(btn.dataset.price) }, el, "Bought. The inscription is yours; the seller's proceeds are in their pull balance.");
+    }
+
+    $("withdrawBtn").onclick = () => sendMarket("withdraw", [], null, $("withdrawResult"), "Withdrawn to your wallet.");
+
+    refreshMarketInfo();
   </script>
 </body>
 </html>

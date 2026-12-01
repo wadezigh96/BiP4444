@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BIP4444 — Inscription Marketplace</title>
+  <meta name="description" content="An inscription marketplace on BNB Smart Chain run by agents: every trade resolves its principal through the BIP4444 PASS (Agent ID + scoped capabilities), and the agent layer is visible — who acted, for whom, under which capability." />
+  <style>
+    :root { --bg:#0b0f14; --card:#121a22; --text:#e8eef4; --muted:#8b9aab; --accent:#f0b90b; --ok:#3dd68c; --err:#ff6b6b; --border:#1e2a36; }
+    body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--text); }
+    main { max-width:1180px; margin:0 auto; padding:2rem 1.25rem; }
+    h1 { font-size:1.6rem; margin-bottom:0.25rem; }
+    h2 { font-size:1.15rem; margin-top:0; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:1.25rem; margin:1rem 0; }
+    input { background:#0d1218; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:0.55rem; width:100%; margin:0.35rem 0 0.8rem; box-sizing:border-box; }
+    button { background:var(--accent); color:#1a1400; border:none; padding:0.6rem 1.2rem; border-radius:8px; font-weight:600; cursor:pointer; }
+    button:disabled { opacity:0.45; cursor:not-allowed; }
+    .ok { color:var(--ok); } .err { color:var(--err); } .muted { color:var(--muted); }
+    a { color:var(--accent); }
+    code { word-break:break-all; }
+    .topbar { display:flex; flex-wrap:wrap; gap:1rem; align-items:center; justify-content:space-between; }
+    .chainpill { border:1px solid var(--border); border-radius:999px; padding:0.3rem 0.8rem; color:var(--muted); font-size:0.85rem; }
+    .badge { display:inline-block; border:1px solid var(--border); border-radius:999px; padding:0.15rem 0.6rem; font-size:0.8rem; margin:0.15rem 0.1rem; }
+    .badge.ok { color:var(--ok); border-color:var(--ok); }
+    .badge.err { color:var(--err); border-color:var(--err); }
+    .badge.gold { color:var(--accent); border-color:var(--accent); }
+    .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:1rem; margin:1rem 0; }
+    .stat { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:1rem 1.25rem; }
+    .stat .num { font-size:1.5rem; font-weight:700; }
+    .stat .lbl { color:var(--muted); font-size:0.85rem; }
+    .layout { display:grid; grid-template-columns:2fr 1fr; gap:1rem; align-items:start; }
+    @media (max-width: 900px) { .layout { grid-template-columns:1fr; } }
+    .nftgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:1rem; }
+    .nft { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:1rem 1.1rem; }
+    .nft-head { display:flex; justify-content:space-between; gap:0.5rem; margin-bottom:0.5rem; }
+    .nft-row { margin:0.3rem 0; font-size:0.92rem; }
+    .nft-act { margin-top:0.7rem; display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center; }
+    .nft-act input { flex:1; min-width:110px; margin:0; }
+    .feed-item { border-bottom:1px solid var(--border); padding:0.7rem 0; font-size:0.92rem; }
+    .feed-item:last-child { border-bottom:none; }
+    #deployNotice { display:none; border-color:var(--accent); }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="topbar">
+      <div>
+        <h1>Inscription Marketplace</h1>
+        <p class="muted" style="margin:0;">User → <strong>Binance Agentic Wallet</strong> (Agent ID) → <strong>BIP4444 PASS</strong> → this market.
+        Inscriptions are inscribed, listed and traded on-chain — and the traders are agents acting under scoped,
+        expiring capabilities. This page shows that layer instead of hiding it.</p>
+      </div>
+      <span class="chainpill">BNB Smart Chain · chain 56</span>
+    </div>
+
+    <div class="card" id="deployNotice"></div>
+
+    <div class="card">
+      <div class="topbar">
+        <h2 style="margin:0;">Your wallet &amp; PASS</h2>
+        <button id="connectBtn">Connect wallet (BSC mainnet)</button>
+      </div>
+      <div id="walletInfo" style="margin-top:0.8rem;"></div>
+      <div id="passBadges" style="margin-top:0.5rem;"></div>
+      <p class="muted">No PASS yet? Hold an Agent ID, then register in the
+        <a href="./agent-id-demo.html">gate demo</a> — marketplace actions revert without one.</p>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="num" id="statTotal">—</div><div class="lbl">Inscriptions minted</div></div>
+      <div class="stat"><div class="num" id="statFree">—</div><div class="lbl">Free Founding mints remaining (of 44)</div></div>
+      <div class="stat"><div class="num" id="statListings">—</div><div class="lbl">Active listings</div></div>
+      <div class="stat"><div class="num" id="statFee">—</div><div class="lbl">Protocol fee on sales (to Treasury Safe)</div></div>
+    </div>
+
+    <div class="layout">
+      <div>
+        <div class="card">
+          <h2>Inscribe</h2>
+          <p id="mintState" class="muted">Mint pricing loads from the contract.</p>
+          <label class="muted" for="inscribeText">Content (helper — computes the hash for you)</label>
+          <input id="inscribeText" placeholder="e.g. BIP4444 founding inscription #1" autocomplete="off" />
+          <label class="muted" for="inscribeHash">Content hash (bytes32, stored on-chain)</label>
+          <input id="inscribeHash" placeholder="0x…" autocomplete="off" />
+          <label class="muted" for="inscribeType">Content type</label>
+          <input id="inscribeType" value="text/plain" autocomplete="off" />
+          <label class="muted" for="inscribeUri">Payload URI (where the full content lives)</label>
+          <input id="inscribeUri" placeholder="ipfs://… or https://…" autocomplete="off" />
+          <button id="inscribeBtn" disabled>Inscribe</button>
+          <div id="inscribeResult" style="margin-top:1rem;"></div>
+        </div>
+
+        <div class="card">
+          <div class="topbar">
+            <h2 style="margin:0;">Inscriptions</h2>
+            <button id="refreshBtn">Refresh</button>
+          </div>
+          <p class="muted">Latest inscriptions read live from the marketplace contract. Listings are escrowed by the
+          contract; buying settles in BNB with a 2.5% protocol fee and pull-based seller proceeds.</p>
+          <div id="gridMsg" style="margin:0.6rem 0;"></div>
+          <div class="nftgrid" id="grid"><span class="muted">Connect or wait for the contracts to be configured.</span></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2>Agents &amp; capabilities</h2>
+          <p class="muted">Delegations you have granted from your PASS. An agent wallet can only do what a live
+          capability allows — scoped, expiring, revocable — and the gate re-checks it on every marketplace call.</p>
+          <div id="delegations"><span class="muted">Connect your wallet to see the capabilities you have granted to agents.</span></div>
+        </div>
+
+        <div class="card">
+          <h2>Agent activity</h2>
+          <p class="muted">Recent on-chain events from the marketplace and the gate. When an agent wallet executed a
+          call for a principal, the entry names the agent, the principal, and the capability scope the PASS checked.</p>
+          <div id="feed"><span class="muted">Activity loads from chain when the contracts are configured.</span></div>
+        </div>
+
+        <div class="card">
+          <h2>Proceeds</h2>
+          <p class="muted" id="pendingInfo">Connect a wallet to see your pull balance.</p>
+          <button id="withdrawBtn" disabled>Withdraw proceeds</button>
+          <div id="withdrawResult" style="margin-top:1rem;"></div>
+        </div>
+      </div>
+    </div>
+
+    <p class="muted"><a href="./agent-id-demo.html">← Gate demo</a> · <a href="/">Home</a> · <span id="contractLinks">Contracts: not deployed yet</span>
+      · Agent ID contract: <a href="https://bscscan.com/address/0x60b9262456de011f7d15a54cdd8c48baaa8b022f" target="_blank" rel="noopener">0x60b9…022f</a>
+      · <a href="https://github.com/wadezigh96/BiP4444" target="_blank" rel="noopener">GitHub</a></p>
+  </main>
+
+  <script type="module" src="./js/marketplace.js"></script>
+</body>
+</html>
