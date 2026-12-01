@@ -66,6 +66,7 @@ Alert Shield
 | Relayer skeleton | `scripts/relayer-x402-example.js` | verify → settle → registerFor + refund flag |
 | Alert Shield verify | `public/js/alert-verify.js` | Web Crypto Ed25519 |
 | Alert demo | `public/alert-demo.html` | |
+| Marketplace dApp | `public/marketplace.html` | OpenSea-style market page: live stats + inscription grid, agent activity feed (principal / agent / capability scope) and delegations panel — https://bips4444.vercel.app/marketplace.html |
 | Deploy script | `scripts/Deploy.s.sol` | Foundry |
 | Docs | `docs/` | Design + status |
 

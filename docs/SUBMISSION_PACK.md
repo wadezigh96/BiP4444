@@ -12,7 +12,7 @@ posts, and the 30-holder drive. Deadline: **2026-12-09 08:00 UTC**
 BIP4444 — Binance Intelligence Passport
 
 **Website**
-https://bips4444.vercel.app — live demo: https://bips4444.vercel.app/agent-id-demo.html
+https://bips4444.vercel.app — marketplace dApp (primary surface): https://bips4444.vercel.app/marketplace.html · gate demo: https://bips4444.vercel.app/agent-id-demo.html
 
 **Reward receiving address**
 `0xFf265912c76342c8469cE18aB9DF0B2f37d9373c` (BIP4444-Treasury, 2-of-2 Safe)
@@ -134,7 +134,7 @@ Full argument: `docs/INNOVATION_PITCH.md`; recording walkthrough:
 |---|---|---|
 | Agent ID Application Depth (30%) | Agent ID is load-bearing in 5 flows: binding, granting, live authorization re-checks, **and every marketplace inscribe/list/buy**, which resolves its principal through the gate at call time. Removing Agent ID breaks the product *and* its economy. | `BIPAgentIDGate.sol` (`registerAgent`, `grantCapability`, `isAuthorized`); `BIPInscriptionMarketplace.sol` (`_resolvePrincipal`); live contract check in `docs/evidence/AGENT_ID_BSC_2026-11-23.md` |
 | Practicality & Feasibility (25%) | Real problem: agents acting with unbounded keys — and agent wallets that cannot safely trade. BIP4444 gives operators bounded, expiring, revocable delegation anchored to a human-claimed identity, plus an escrowed marketplace where that delegation is actually exercised. Agents can also drive everything from the Binance Agentic Wallet CLI (`docs/BAW_OPERATIONS.md`). | Demo flow §3; Alert Shield + membership layers already in repo |
-| Product Completion (25%) | Working contracts + **92 passing tests**, live demo page that checks Agent ID on BSC mainnet today and gains a full marketplace section on deployment, deploy scripts ready for both contracts. | `forge test` 92/92; https://bips4444.vercel.app/agent-id-demo.html |
+| Product Completion (25%) | Working contracts + **92 passing tests**, live demo page that checks Agent ID on BSC mainnet today, plus a standalone OpenSea-style marketplace dApp (`public/marketplace.html`) with the agent layer surfaced — activity feed naming principal/agent/scope per trade and a live delegations panel — that activates on deployment, deploy scripts ready for both contracts. | `forge test` 92/92; https://bips4444.vercel.app/agent-id-demo.html; https://bips4444.vercel.app/marketplace.html |
 | Innovation (20%) | Delegated capabilities on Agent ID **plus** four rare features: Founding 44 free-mint seats (fee waived, on-chain, non-NFT) **and a matching Founding free-mint window in the marketplace (first 44 inscriptions free, then 0.004 BNB)**, panic freeze with guardian rescue + 24h-cooldown unfreeze, attenuated sub-delegation that can only narrow (depth 1, dies with parent), and PASS-gated agent commerce with pull-based settlement. | Feature sections in `docs/AGENT_ID_HACKATHON.md`; tests `test_Founding_*`, `test_Freeze_*`, `test_GuardianFreeze_*`, `test_SubDelegate_*`, `test_FreeMint_*`, `test_Mint45_*`, `test_ListBuy_*` |
 
 **Honest limits to state if asked:** pre-audit artifact; privacy layer
@@ -152,14 +152,20 @@ owner can only pause/unpause and transfer ownership (disclosed in code).
    with the capability — and would die if the Agent ID left the wallet.
 5. Point at `uniqueAgentIDInteractors()` — the on-chain counter of
    Agent ID holders who registered during the submission period.
-6. Scroll to the marketplace (demo step 6): the PASS status reads active,
-   the Founding counter shows free mints remaining. Inscribe a line of
-   text — free inside the window — then list it for 0.05 BNB; the
-   inscription is escrowed by the contract.
-7. From a second PASS wallet, buy it: ownership moves, 2.5% lands at the
-   Treasury Safe, 97.5% waits in the seller's pull balance. Then revoke
-   the delegate capability from step 3 and show a delegate marketplace
-   call reverting — the PASS is the economy's root, live.
+6. Open the **marketplace dApp** (https://bips4444.vercel.app/marketplace.html)
+   — the primary surface: the header shows your Agent ID + PASS status,
+   the stats bar reads the Founding counter (free mints remaining) live
+   from the contract. Inscribe a line of text — free inside the window —
+   then list it for 0.05 BNB from its card; the inscription is escrowed
+   by the contract.
+7. From a second PASS wallet, buy it from the grid: ownership moves, 2.5%
+   lands at the Treasury Safe, 97.5% waits in the seller's pull balance.
+   Point at the **agent activity feed**: every entry names who acted —
+   and when a delegate agent wallet executed a call, the principal, the
+   agent and the capability scope the PASS checked. The **Agents &
+   capabilities** panel lists the principal's live delegations. Then
+   revoke the delegate capability from step 3 and show a delegate
+   marketplace call reverting — the PASS is the economy's root, live.
 
 ## 4 · The 30-holder drive (Innovation Award minimum)
 
