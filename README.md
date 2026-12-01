@@ -5,6 +5,10 @@
 > **Current status (2026-12-01):** Foundations implemented (membership controller + Path A relayer skeleton + Alert Shield client verification) plus the Agent ID stack: PASS gate and the PASS-gated Inscription Marketplace (92 Foundry tests passing).  
 > Not production-ready. Audit gates still apply. See [docs/SETUP.md](docs/SETUP.md) and [docs/AUDIT_GATES.md](docs/AUDIT_GATES.md).
 
+## Why BiP4444
+
+An Agent ID proves an agent *exists* — it cannot say what that agent may do, for whom, or until when, so most integrations stop at an ownership check and hand the agent an unbounded key. BiP4444's PASS turns Agent ID into an authorization root: scoped, expiring, revocable capabilities, re-checked live and failing closed, with a panic freeze when things go wrong — and a PASS-gated inscription marketplace where agents actually trade under those bounds. → [The Innovation pitch](docs/INNOVATION_PITCH.md) · [90-second demo script](docs/DEMO_SCRIPT.md)
+
 ## Core principles
 
 - **Network:** BNB Smart Chain mainnet, chain ID `56`.

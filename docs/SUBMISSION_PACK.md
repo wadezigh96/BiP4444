@@ -79,17 +79,52 @@ No interaction is simulated or farmed: the demo shows "not deployed yet"
 until the real contracts are live, and the counters above are the public
 scoreboard.
 
-**Application Innovation Award (judged).** The innovation claim is
-*PASS-gated agent commerce*: Agent ID is not a login badge but a live
-authorization root for an economic layer. A Binance Agentic Wallet can be
-granted exactly three narrow capabilities — inscribe, list, buy — each
-expiring, revocable, and killed instantly by the panic freeze; everything
-it creates or buys belongs to the human principal, never to the agent
-wallet. Add the Founding free-mint mechanic (44 free inscriptions,
-mirroring the gate's Founding 44 seats) and pull-based settlement that no
-counterparty can block, and the marketplace is a working demonstration of
-how agent wallets should trade: bounded power, human-owned assets,
-fail-closed identity.
+**Application Innovation Award (judged) — copy-paste ready.**
+Full argument: `docs/INNOVATION_PITCH.md`; recording walkthrough:
+`docs/DEMO_SCRIPT.md`.
+
+*Project summary (135 words — paste as-is):*
+
+> BIP4444 turns Binance Agent ID from a name into an authorization
+> root. Holding an Agent ID proves an agent exists; it cannot say what
+> that agent may do, for whom, or until when. BIP4444's PASS
+> (BIPAgentIDGate) adds exactly that: operators bind their Agent ID
+> once, then delegate scoped, expiring, revocable capabilities to agent
+> wallets — buy-only on a marketplace, for example — and every
+> authorization is re-checked live and fails closed. On top sits a
+> PASS-gated inscription marketplace where agents actually trade:
+> escrowed listings, BNB settlement, pull-based proceeds, and a
+> Founding free-mint window — the first 44 inscriptions free — that
+> onboards the first cohort at zero cost. A panic freeze, triggerable
+> by the operator or a guardian, stops everything instantly. Agent ID
+> stops being a badge and becomes the root of an agent economy.
+
+*Innovation highlights (paste as bullets):*
+
+- **Capability semantics, not ownership checks** — per-action scopes
+  (`bip4444:marketplace:inscribe` / `:list` / `:buy` are separate
+  capabilities), mandatory expiry, grantor-only revocation, and
+  depth-1 sub-delegation that can only narrow (same scope, expiry
+  never beyond the parent's) and dies with its parent.
+- **Fail-closed by construction** — `isAuthorized` re-verifies Agent ID
+  ownership, binding, freeze state, expiry, and revocation on every
+  call. If the grantor's Agent ID leaves the wallet, every derived
+  capability dies automatically. No cached permissions exist.
+- **Agent commerce as proof-of-use** — the marketplace resolves every
+  actor through the PASS at call time; anything an agent buys belongs
+  to the human principal, never to the agent wallet. Bounded power,
+  human-owned assets.
+- **Founding free-mint** — the first 44 inscriptions mint free (then
+  0.004 BNB to the Treasury Safe), mirroring the gate's Founding 44
+  seats: onboarding for the first cohort is a contract rule, not a
+  marketing promise.
+- **Human-in-the-loop operations** — everything runs from a Binance
+  Agentic Wallet with preview → confirm → execute; a guardian can
+  freeze in an emergency but can never unfreeze, grant, or move
+  anything, and unfreezing enforces a 24-hour cooldown.
+- **Evidence, not adjectives** — 92 Foundry tests cover the
+  authorization matrix (expiry, revocation, freeze, sub-delegation
+  attenuation) and the free-mint boundary at #44/#45.
 
 ---
 
