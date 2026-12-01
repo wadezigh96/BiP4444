@@ -114,6 +114,13 @@ Full argument: `docs/INNOVATION_PITCH.md`; recording walkthrough:
   actor through the PASS at call time; anything an agent buys belongs
   to the human principal, never to the agent wallet. Bounded power,
   human-owned assets.
+- **Agent-run market, literally** — a reference Python agent
+  (`agent/bip4444_agent.py`, web3.py) operates the marketplace as a
+  delegate inside one scoped capability: fail-closed preflight plus a
+  live `isAuthorized` re-check before every send, dry-run by default,
+  mandatory spend caps for buying, and two transports — direct signing
+  or the BAW preview → human confirm → execute two-step. 28 unit
+  tests, no network, cover the refusal paths.
 - **Founding free-mint** — the first 44 inscriptions mint free (then
   0.004 BNB to the Treasury Safe), mirroring the gate's Founding 44
   seats: onboarding for the first cohort is a contract rule, not a
@@ -134,7 +141,7 @@ Full argument: `docs/INNOVATION_PITCH.md`; recording walkthrough:
 |---|---|---|
 | Agent ID Application Depth (30%) | Agent ID is load-bearing in 5 flows: binding, granting, live authorization re-checks, **and every marketplace inscribe/list/buy**, which resolves its principal through the gate at call time. Removing Agent ID breaks the product *and* its economy. | `BIPAgentIDGate.sol` (`registerAgent`, `grantCapability`, `isAuthorized`); `BIPInscriptionMarketplace.sol` (`_resolvePrincipal`); live contract check in `docs/evidence/AGENT_ID_BSC_2026-11-23.md` |
 | Practicality & Feasibility (25%) | Real problem: agents acting with unbounded keys — and agent wallets that cannot safely trade. BIP4444 gives operators bounded, expiring, revocable delegation anchored to a human-claimed identity, plus an escrowed marketplace where that delegation is actually exercised. Agents can also drive everything from the Binance Agentic Wallet CLI (`docs/BAW_OPERATIONS.md`). | Demo flow §3; Alert Shield + membership layers already in repo |
-| Product Completion (25%) | Working contracts + **92 passing tests**, live demo page that checks Agent ID on BSC mainnet today, plus a standalone OpenSea-style marketplace dApp (`public/marketplace.html`) with the agent layer surfaced — activity feed naming principal/agent/scope per trade and a live delegations panel — that activates on deployment, deploy scripts ready for both contracts. | `forge test` 92/92; https://bips4444.vercel.app/agent-id-demo.html; https://bips4444.vercel.app/marketplace.html |
+| Product Completion (25%) | Working contracts + **92 passing tests**, live demo page that checks Agent ID on BSC mainnet today, plus a standalone OpenSea-style marketplace dApp (`public/marketplace.html`) with the agent layer surfaced — activity feed naming principal/agent/scope per trade and a live delegations panel — that activates on deployment, deploy scripts ready for both contracts, **and a Python reference agent (`agent/`) that operates the market as a scoped PASS delegate** (28 pytest unit tests, dry-run by default). | `forge test` 92/92; `pytest agent/tests/` 28/28; https://bips4444.vercel.app/agent-id-demo.html; https://bips4444.vercel.app/marketplace.html |
 | Innovation (20%) | Delegated capabilities on Agent ID **plus** four rare features: Founding 44 free-mint seats (fee waived, on-chain, non-NFT) **and a matching Founding free-mint window in the marketplace (first 44 inscriptions free, then 0.004 BNB)**, panic freeze with guardian rescue + 24h-cooldown unfreeze, attenuated sub-delegation that can only narrow (depth 1, dies with parent), and PASS-gated agent commerce with pull-based settlement. | Feature sections in `docs/AGENT_ID_HACKATHON.md`; tests `test_Founding_*`, `test_Freeze_*`, `test_GuardianFreeze_*`, `test_SubDelegate_*`, `test_FreeMint_*`, `test_Mint45_*`, `test_ListBuy_*` |
 
 **Honest limits to state if asked:** pre-audit artifact; privacy layer
@@ -166,6 +173,13 @@ owner can only pause/unpause and transfer ownership (disclosed in code).
    capabilities** panel lists the principal's live delegations. Then
    revoke the delegate capability from step 3 and show a delegate
    marketplace call reverting — the PASS is the economy's root, live.
+8. Show the market being run *by* an agent: in `agent/`, run
+   `python3 bip4444_agent.py status` — the Python reference agent
+   prints the capability it holds (principal, scope, expiry) and the
+   gate's live verdict. Run `watch-buy` (dry-run): it plans purchases
+   inside its caps and explains every skip. Now revoke its capability
+   and run it again — it refuses to send anything, printing why. The
+   agent never held more power than the PASS granted it.
 
 ## 4 · The 30-holder drive (Innovation Award minimum)
 

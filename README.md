@@ -67,6 +67,7 @@ Alert Shield
 | Alert Shield verify | `public/js/alert-verify.js` | Web Crypto Ed25519 |
 | Alert demo | `public/alert-demo.html` | |
 | Marketplace dApp | `public/marketplace.html` | OpenSea-style market page: live stats + inscription grid, agent activity feed (principal / agent / capability scope) and delegations panel — https://bips4444.vercel.app/marketplace.html |
+| Reference agent | `agent/bip4444_agent.py` | The market's reference operator: a Python (web3.py) agent that runs the marketplace as a PASS delegate inside one scoped capability — fail-closed checks, dry-run by default, hard spend caps, direct signing or BAW preview → confirm → execute. See [agent/README.md](agent/README.md) |
 | Deploy script | `scripts/Deploy.s.sol` | Foundry |
 | Docs | `docs/` | Design + status |
 
@@ -74,6 +75,7 @@ Alert Shield
 
 - [Agent ID Hackathon integration](docs/AGENT_ID_HACKATHON.md)
 - [Operating from a Binance Agentic Wallet (BAW)](docs/BAW_OPERATIONS.md)
+- [Reference agent (Python) — the market run by a delegate](agent/README.md)
 - [Submission pack](docs/SUBMISSION_PACK.md) · [Mainnet deploy guide](docs/DEPLOY_MAINNET.md)
 - [Setup path to usable system](docs/SETUP.md)
 - [Membership controller](docs/MEMBERSHIP_CONTROLLER.md)
