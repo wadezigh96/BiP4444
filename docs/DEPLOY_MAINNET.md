@@ -19,11 +19,10 @@ Estimated cost: **≈ 0.00011 BNB** deployment gas (fork-simulated
 
 ## Steps
 
-1. **Merge PR #6** (or check out branch `feat/agent-id-gate-hackathon`),
-   then:
+1. **Merge the current PRs** (gate + inscription marketplace), then:
    ```bash
    forge install
-   forge test        # expect: 67 passed
+   forge test        # expect: 92 passed
    ```
 2. **Set secrets locally** (your terminal only):
    ```bash
@@ -53,4 +52,58 @@ Estimated cost: **≈ 0.00011 BNB** deployment gas (fork-simulated
    claim Founding seat #1 and see `uniqueAgentIDInteractors() = 1`.
 7. **Submit** the hackathon form using `docs/SUBMISSION_PACK.md`
    (reward address = the Treasury Safe above) **before
-   2026-12-09 08:00 UTC**.
+   2026-12-09 08:00 UTC**. If the marketplace below is deployed in time,
+   include its address too; otherwise submit the gate alone and update
+   the form if the platform allows edits.
+
+---
+
+# Part 2 — Deploy BIPInscriptionMarketplace
+
+Deploy AFTER the gate: the marketplace reads every PASS check from the
+gate contract. Same deployer EOA, same rules (key stays in your
+terminal only).
+
+8. **Deploy + verify on BscScan** (the script wires the Treasury Safe
+   `0xFf26…373c` as the fee recipient automatically):
+   ```bash
+   export GATE_ADDRESS=<gate address from Part 1, step 3>
+   forge script scripts/DeployInscriptionMarketplace.s.sol:DeployInscriptionMarketplace \
+     --rpc-url https://bsc-dataseed.binance.org \
+     --private-key $DEPLOYER_PRIVATE_KEY \
+     --broadcast --verify
+   ```
+   Save the printed marketplace address. Sanity-check the printed
+   config: free mint quota `44`, mint fee `4000000000000000` wei
+   (0.004 BNB), protocol fee `250` bps.
+9. **(Optional) Move marketplace ownership to the Treasury Safe** —
+   ownership controls only the economics setters (fee %, mint fee,
+   quota, treasury) and pause:
+   ```bash
+   cast send <MARKETPLACE_ADDRESS> "transferOwnership(address)" \
+     0xFf265912c76342c8469cE18aB9DF0B2f37d9373c \
+     --rpc-url https://bsc-dataseed.binance.org \
+     --private-key $DEPLOYER_PRIVATE_KEY
+   ```
+10. **Activate the demo:** set `MARKETPLACE_ADDRESS` in
+    `public/js/agent-id-gate.js` next to `GATE_ADDRESS`, commit, push
+    (Vercel redeploys automatically). Demo section 6 lights up: PASS
+    status, the free-mint counter, inscribe/list/buy.
+11. **Self-test the economy** (one wallet is enough for steps a–b; the
+    buy needs a second PASS wallet):
+    a. Inscribe any text — inside the Founding window it is free; the
+       counter on the demo drops from 44.
+    b. List the inscription for a small price (e.g. 0.01 BNB) — its
+       owner becomes the marketplace (escrow).
+    c. From a second registered Agent ID wallet, buy it — seller pull
+       balance shows 97.5%, the Safe receives 2.5%.
+    d. Withdraw the proceeds from the seller wallet.
+12. **Delegate scopes (for agent wallets):** operators who want their
+    Binance Agentic Wallet to trade for them grant three capabilities
+    in the gate — `bip4444:marketplace:inscribe`,
+    `bip4444:marketplace:list`, `bip4444:marketplace:buy` (scope ids and
+    the full `baw` CLI flow in `docs/BAW_OPERATIONS.md`). Each grant is
+    a separate, expiring capability; start with 24–72h expiries.
+13. **Update the submission** with the marketplace address (Part 1,
+    step 7) — both contract addresses belong in the form's contract
+    field, both verified on BscScan.

@@ -19,6 +19,7 @@ https://bips4444.vercel.app — live demo: https://bips4444.vercel.app/agent-id-
 
 **Contract addresses (BNB Smart Chain)**
 - BIPAgentIDGate: `[GATE_ADDRESS after deploy]`
+- BIPInscriptionMarketplace: `[MARKETPLACE_ADDRESS after deploy]`
 - BIPMembershipController: `[CONTROLLER_ADDRESS if deployed, else "to be deployed"]`
 - Agent ID used: `0x60b9262456de011f7d15a54cdd8c48baaa8b022f` (SPACE ID Agent ID)
 
@@ -38,9 +39,57 @@ BIP4444's security alert/response network — not a cosmetic badge check.
 The gate holds no user assets, contains no transfer or approval logic,
 never collects credentials, and is not a name-to-wallet lookup tool.
 
+On top of the PASS sits the **Inscription Marketplace**
+(`BIPInscriptionMarketplace`): an Ordinals-style on-chain marketplace
+where PASS holders inscribe content, list it, and trade it for BNB.
+Every marketplace action resolves its principal through the gate —
+operators act on their own registration; agent wallets (e.g. a Binance
+Agentic Wallet) act through scoped capabilities
+(`bip4444:marketplace:inscribe` / `:list` / `:buy`) that are re-checked
+live via `isAuthorized`, so an expired, revoked, or frozen PASS cannot
+trade. Listings escrow the inscription, sales split 97.5% seller /
+2.5% protocol fee to the BIP4444 Treasury Safe, and seller proceeds are
+pull-based. Founding mechanic: the **first 44 inscriptions are free**;
+from #45 the mint fee is **0.004 BNB**, forwarded to the Treasury Safe.
+
 **One-liner**
 Agent ID, upgraded from a name to an authorization root: bind your agent,
-delegate bounded capabilities, and every check fails closed.
+delegate bounded capabilities, and every check fails closed — now with a
+PASS-gated inscription marketplace where agents actually trade.
+
+---
+
+## 1b · The two award tracks — how BIP4444 answers each
+
+**Ecosystem Pioneer Award (on-chain activity).** Pioneer is measured by
+real usage, and BIP4444 is built so that every genuine user action is an
+Agent ID interaction on BNB Chain:
+
+- `registerOperator()` / `registerAgent()` — one transaction per Agent ID
+  holder; counted live by `uniqueAgentIDInteractors()`.
+- Capability grants — `totalCapabilityGrants()` grows with real delegation.
+- Marketplace activity — every `Inscribed`, `Listed`, `Delisted`, `Sold`
+  event is emitted by a wallet whose Agent ID was re-verified in the same
+  transaction. The free-mint window (first 44 inscriptions free) removes
+  the price barrier to first activity while keeping later mints a real
+  economic action (0.004 BNB to the Treasury Safe).
+- The 30-holder drive (§4) runs on the same low-friction path.
+
+No interaction is simulated or farmed: the demo shows "not deployed yet"
+until the real contracts are live, and the counters above are the public
+scoreboard.
+
+**Application Innovation Award (judged).** The innovation claim is
+*PASS-gated agent commerce*: Agent ID is not a login badge but a live
+authorization root for an economic layer. A Binance Agentic Wallet can be
+granted exactly three narrow capabilities — inscribe, list, buy — each
+expiring, revocable, and killed instantly by the panic freeze; everything
+it creates or buys belongs to the human principal, never to the agent
+wallet. Add the Founding free-mint mechanic (44 free inscriptions,
+mirroring the gate's Founding 44 seats) and pull-based settlement that no
+counterparty can block, and the marketplace is a working demonstration of
+how agent wallets should trade: bounded power, human-owned assets,
+fail-closed identity.
 
 ---
 
@@ -48,10 +97,10 @@ delegate bounded capabilities, and every check fails closed.
 
 | Criterion (weight) | What judges should see | Evidence |
 |---|---|---|
-| Agent ID Application Depth (30%) | Agent ID is load-bearing in 3 flows: binding, granting, and live authorization re-checks. Removing Agent ID breaks the product. | `BIPAgentIDGate.sol` (`registerAgent`, `grantCapability`, `isAuthorized`); live contract check in `docs/evidence/AGENT_ID_BSC_2026-11-23.md` |
-| Practicality & Feasibility (25%) | Real problem: agents acting with unbounded keys. BIP4444 gives operators bounded, expiring, revocable delegation anchored to a human-claimed identity. | Demo flow §3; Alert Shield + membership layers already in repo |
-| Product Completion (25%) | Working contracts + 67 passing tests, live demo page that checks Agent ID on BSC mainnet today, deploy script ready. | `forge test` 67/67; https://bips4444.vercel.app/agent-id-demo.html |
-| Innovation (20%) | Delegated capabilities on Agent ID **plus** three rare features: Founding 44 free-mint seats (fee waived, on-chain, non-NFT), panic freeze with guardian rescue + 24h-cooldown unfreeze, and attenuated sub-delegation that can only narrow (depth 1, dies with parent). | Feature sections in `docs/AGENT_ID_HACKATHON.md`; tests `test_Founding_*`, `test_Freeze_*`, `test_GuardianFreeze_*`, `test_SubDelegate_*` |
+| Agent ID Application Depth (30%) | Agent ID is load-bearing in 5 flows: binding, granting, live authorization re-checks, **and every marketplace inscribe/list/buy**, which resolves its principal through the gate at call time. Removing Agent ID breaks the product *and* its economy. | `BIPAgentIDGate.sol` (`registerAgent`, `grantCapability`, `isAuthorized`); `BIPInscriptionMarketplace.sol` (`_resolvePrincipal`); live contract check in `docs/evidence/AGENT_ID_BSC_2026-11-23.md` |
+| Practicality & Feasibility (25%) | Real problem: agents acting with unbounded keys — and agent wallets that cannot safely trade. BIP4444 gives operators bounded, expiring, revocable delegation anchored to a human-claimed identity, plus an escrowed marketplace where that delegation is actually exercised. Agents can also drive everything from the Binance Agentic Wallet CLI (`docs/BAW_OPERATIONS.md`). | Demo flow §3; Alert Shield + membership layers already in repo |
+| Product Completion (25%) | Working contracts + **92 passing tests**, live demo page that checks Agent ID on BSC mainnet today and gains a full marketplace section on deployment, deploy scripts ready for both contracts. | `forge test` 92/92; https://bips4444.vercel.app/agent-id-demo.html |
+| Innovation (20%) | Delegated capabilities on Agent ID **plus** four rare features: Founding 44 free-mint seats (fee waived, on-chain, non-NFT) **and a matching Founding free-mint window in the marketplace (first 44 inscriptions free, then 0.004 BNB)**, panic freeze with guardian rescue + 24h-cooldown unfreeze, attenuated sub-delegation that can only narrow (depth 1, dies with parent), and PASS-gated agent commerce with pull-based settlement. | Feature sections in `docs/AGENT_ID_HACKATHON.md`; tests `test_Founding_*`, `test_Freeze_*`, `test_GuardianFreeze_*`, `test_SubDelegate_*`, `test_FreeMint_*`, `test_Mint45_*`, `test_ListBuy_*` |
 
 **Honest limits to state if asked:** pre-audit artifact; privacy layer
 (selective disclosure) is design, not implemented in this contract;
@@ -68,6 +117,14 @@ owner can only pause/unpause and transfer ownership (disclosed in code).
    with the capability — and would die if the Agent ID left the wallet.
 5. Point at `uniqueAgentIDInteractors()` — the on-chain counter of
    Agent ID holders who registered during the submission period.
+6. Scroll to the marketplace (demo step 6): the PASS status reads active,
+   the Founding counter shows free mints remaining. Inscribe a line of
+   text — free inside the window — then list it for 0.05 BNB; the
+   inscription is escrowed by the contract.
+7. From a second PASS wallet, buy it: ownership moves, 2.5% lands at the
+   Treasury Safe, 97.5% waits in the seller's pull balance. Then revoke
+   the delegate capability from step 3 and show a delegate marketplace
+   call reverting — the PASS is the economy's root, live.
 
 ## 4 · The 30-holder drive (Innovation Award minimum)
 
@@ -117,6 +174,12 @@ be revoked, and dies with your Agent ID.
 
 Post 3 (3/): the counter — "N Agent ID holders have bound their agents so
 far" + demo link + invitation to register.
+
+Post 4 (marketplace): the commerce layer — "Your Agent ID is now a
+trade pass. BIP4444's inscription marketplace is live behind the PASS:
+first 44 inscriptions mint free, every trade re-verifies your Agent ID,
+and your agent wallet can only ever hold the three capabilities you
+granted it." + demo link.
 
 Community-award mechanics: posts must be original, include
 #BinanceWalletHackathon and #AgenticWallet, and the X link must be
