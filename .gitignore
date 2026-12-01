@@ -9,6 +9,9 @@ node_modules/
 # Env / secrets
 .env
 .env.*
+# ...but placeholder templates are documentation, not secrets
+!.env.example
+!**/.env.example
 
 # IDE
 .idea/
