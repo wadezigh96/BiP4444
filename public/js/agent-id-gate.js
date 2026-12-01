@@ -31,6 +31,9 @@ const GATE_ABI = [
   "function isFrozen(address operator) view returns (bool)",
   "function grantCapability(address delegate, bytes32 scope, uint64 expiresAt) returns (uint256)",
   "function isAuthorized(address grantor, address delegate, bytes32 scope, uint256 capabilityId) view returns (bool)",
+  "function capabilityOf(uint256 capabilityId) view returns (address grantor, address delegate, bytes32 scope, uint64 expiresAt, bool revoked, uint256 parentId)",
+  "event CapabilityGranted(uint256 indexed capabilityId, address indexed grantor, address indexed delegate, bytes32 scope, uint64 expiresAt)",
+  "event CapabilityRevoked(uint256 indexed capabilityId, address indexed grantor)",
 ];
 
 export function readProvider() {
@@ -103,7 +106,23 @@ const MARKETPLACE_ABI = [
   "function delist(uint256 inscriptionId, uint256 capabilityId)",
   "function buy(uint256 inscriptionId, uint256 capabilityId) payable",
   "function withdraw()",
+  "event Inscribed(uint256 indexed inscriptionId, address indexed principal, bytes32 contentHash, string contentType, uint256 mintFeePaid)",
+  "event Listed(uint256 indexed inscriptionId, address indexed seller, uint256 price)",
+  "event Delisted(uint256 indexed inscriptionId, address indexed seller)",
+  "event Sold(uint256 indexed inscriptionId, address indexed seller, address indexed buyer, uint256 price, uint256 protocolFee)",
 ];
+
+/// Human-readable label for a scope hash. Scopes are keccak256("domain:action");
+/// only scopes this client knows are labelled — anything else is shown as the
+/// raw hash rather than guessed at.
+const KNOWN_SCOPES = {
+  ...Object.fromEntries(Object.values(MARKETPLACE_SCOPES).map((label) => [ethers.id(label), label])),
+  [ethers.id("bip4444:alerts:receive")]: "bip4444:alerts:receive",
+};
+
+export function scopeLabel(scopeHash) {
+  return KNOWN_SCOPES[String(scopeHash).toLowerCase()] || null;
+}
 
 export function marketplaceContract(providerOrSigner) {
   if (!MARKETPLACE_ADDRESS) return null;
