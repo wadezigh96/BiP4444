@@ -28,7 +28,6 @@ contract BIPMembershipControllerTest is Test {
     event MembershipRevoked(uint256 indexed agentId, uint256 indexed membershipId, address indexed by);
     event Paused(address account);
     event Unpaused(address account);
-    event RelayerUpdated(address indexed previousRelayer, address indexed newRelayer);
 
     function setUp() public {
         alice = vm.addr(ALICE_PK);
@@ -80,7 +79,6 @@ contract BIPMembershipControllerTest is Test {
         assertEq(controller.owner(), admin);
         assertEq(address(controller.identityRegistry()), address(identity));
         assertEq(controller.activeMemberCount(), 0);
-        assertEq(controller.relayer(), relayer);
     }
 
     function test_ConstructorRevertsOnZeroRegistry() public {

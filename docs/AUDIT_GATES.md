@@ -31,7 +31,7 @@
   Verifier and tests exist in `lib/alert-shield.js` and `test/alert-shield.test.js`; the API test step passed in [run 39181224188](https://github.com/wadezigh96/BiP4444/actions/runs/39181224188), including signature, tampering, expiry, revoked-key, phishing-link, and dual-control cases. The public key directory remains empty, there is no publisher-key ceremony or live signing/feed endpoint, and production URL validation is still open.
 
 - [ ] **Authentication, privacy, rate-limit, and phishing-resistance review**  
-  Partially addressed in docs; formal review still open.
+  Partially addressed in Alert Shield + x402 docs; formal review still open.
 
 - [x] **Unit and stateful invariant tests (policy branch)**  
   Latest-head GitHub Actions run [39181224188](https://github.com/wadezigh96/BiP4444/actions/runs/39181224188) passed API scaffold, B402 adapter, and Alert Shield tests plus the Foundry test step. Historical detailed invariant counts are recorded in `docs/evidence/PHASE1_FOUNDRY_CI_2026-10-17.md`; the live-fork test still requires a separate RPC-backed run.

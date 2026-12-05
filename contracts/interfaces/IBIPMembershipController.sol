@@ -32,8 +32,6 @@ interface IBIPMembershipController {
     function pause() external;
     function unpause() external;
 
-    function setRelayer(address newRelayer) external;
-
     event MembershipRegistered(
         uint256 indexed agentId,
         uint256 indexed membershipId,
@@ -46,5 +44,4 @@ interface IBIPMembershipController {
     event RelayerUpdated(address indexed relayer, bool enabled);
     event Paused(address account);
     event Unpaused(address account);
-    event RelayerUpdated(address indexed previousRelayer, address indexed newRelayer);
 }

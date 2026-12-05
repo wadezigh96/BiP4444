@@ -30,17 +30,22 @@ Still open: B402 API credentials; relayer key; on-chain `role` later. The approv
 |-------|--------|
 | Address | `0xFf265912c76342c8469cE18aB9DF0B2f37d9373c` |
 | Chain ID | 56 |
-| Contract code | **Yes** (proxy) |
+| Block | ~127884052 |
+| Contract code | **Yes** (proxy ~123 bytes) |
 | Safe VERSION | **1.5.0** |
 | Threshold | **2** |
 | Owners (2) | `0xfCeAfeC082F9e8b17CDb51f33c3d5c9759A25E03` |
 | | `0x6783714167eC1c3519455AfCf2c93f6074624575` |
 | Policy | **2-of-2** |
 
+Previous interim EOA `0x6783714167eC1c3519455AfCf2c93f6074624575` is now an **owner** of this Safe (not the fee receiver).
+
 Config: `BIP_PAY_TO=0xFf265912c76342c8469cE18aB9DF0B2f37d9373c`
 
 Explorer: https://bscscan.com/address/0xFf265912c76342c8469cE18aB9DF0B2f37d9373c  
 Evidence: `docs/evidence/PAYTO_SAFE_BSC_2026-10-16.md`
+
+Relayer key must **not** be required as the only means to move funds; threshold 2 keeps dual control.
 
 ---
 
@@ -66,20 +71,15 @@ Client → 402 (4 USDT → Safe 0xFf2659…373c) → B402 settle → relayer reg
 
 402 binds: `eip155:56`, USDT, `4000000000000000000`, **payTo `0xFf265912c76342c8469cE18aB9DF0B2f37d9373c`**, resource metadata with agentId + role.
 
-| Component | Status |
-|-----------|--------|
-| Membership controller + `registerFor` | Implemented (skeleton) |
-| Relayer script skeleton | **Added** (`scripts/relayer-x402-example.js`) |
-| Real B402 authenticated client | Not yet (needs credentials) |
-| Persistent ledger | Not yet |
-| Refund execution | Flag only (manual/Safe) |
-| HTTP API | Not yet |
+---
+
+## 4. B402
 
 Backend-only secrets. `supported` → validate exact supported kind → `verify` → `settle`. Verify uses the V2 JSON schema and its `data.isValid` flag; HTTP 200 alone is not proof of valid payment. Settlement is irreversible and must remain disabled until durable idempotency, reconciliation, refund logic, negative tests, and explicit release approval exist. `lib/b402-client.js` is an isolated signed-request adapter using Node's built-in RSA-SHA256; it is not wired into the public API. Its mocked tests cover signing, redirect rejection, provider-envelope validation, and fail-closed settlement gating. USDT BSC support method must be selected from the live `/supported` result rather than assumed.
 
 ---
 
-## 4. B402 notes
+## 5. Path A — Relayer
 
 | Address / key | Role |
 |---------------|------|
@@ -89,14 +89,13 @@ Backend-only secrets. `supported` → validate exact supported kind → `verify`
 
 ---
 
-- `https://facilitatorv3.b402.ai` (docs.b402.ai)
-- Binance official authenticated B402 (`/papi/v2/b402/*` — partner onboarding required)
+## 6–8. Rules, refund, tests
 
 Idempotent paymentId; refund 4 USDT to **payer** if settle OK but register fails; reject wrong payTo (must equal Safe above).
 
 ---
 
-## 5. Checklist
+## 9. Checklist
 
 - [x] Multisig Safe deployed & verified on BSC  
 - [x] `BIP_PAY_TO` set to Safe  
@@ -106,9 +105,8 @@ Idempotent paymentId; refund 4 USDT to **payer** if settle OK but register fails
 
 ---
 
-## 6. References
+## 10. References
 
-- payTo Safe: `0xFf265912c76342c8469cE18aB9DF0B2f37d9373c`
-- USDT: `0x55d398326f99059fF775485246999027B3197955`
-- ERC-8004: `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432`
-- Relayer docs: `docs/RELAYER.md`
+- payTo Safe: `0xFf265912c76342c8469cE18aB9DF0B2f37d9373c`  
+- USDT: `0x55d398326f99059fF775485246999027B3197955`  
+- ERC-8004: `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432`  
