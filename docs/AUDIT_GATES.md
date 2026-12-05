@@ -69,3 +69,12 @@
 ## Security-first rule
 
 Do not modify production state, deploy contracts, enable live payment, or send mainnet transactions until all applicable implementation, security, testing, and independent-review gates pass and explicit release approval is recorded. Follow `docs/MAINNET_DEPLOYMENT_CHECKLIST.md`; the controller's constructor owner is the deployer until the Safe accepts the two-step ownership transfer.
+
+## Mainline additions merged alongside PR #5
+
+The Agent ID gate, inscription marketplace, reference agent, and Alert Shield
+demo that landed on `main` after this branch diverged are preserved. They do
+not enable membership registration, B402 settlement, or any live payment:
+the registration API remains fail-closed and settlement switches remain off
+by default. Production onboarding, key ceremony, a live BSC fork run with a
+known valid agent ID, and independent review remain deployment gates.

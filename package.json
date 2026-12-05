@@ -2,10 +2,12 @@
   "name": "bip4444",
   "version": "0.0.1",
   "private": true,
-  "description": "BIP4444 — specification and security planning",
+  "description": "BIP4444 \u2014 Binance Intelligence Passport (specification & security planning)",
   "scripts": {
-    "test": "node --test test/api-scaffold.test.js test/b402-client.test.js test/alert-shield.test.js",
-    "verify:erc8004": "node scripts/verify-erc8004-bsc.js"
+    "test": "node --test test/api-scaffold.test.js test/b402-client.test.js test/alert-shield.test.js test/payment-ledger.test.js test/settlement-reconciliation.test.js test/payment-e2e-negative.test.js",
+    "verify:erc8004": "node scripts/verify-erc8004-bsc.js",
+    "relayer:example": "node scripts/relayer-x402-example.js",
+    "alert:publish-example": "node scripts/alert-publisher-example.js"
   },
   "devDependencies": {},
   "engines": {

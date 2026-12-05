@@ -1,7 +1,7 @@
 # BIP4444 Alert Shield Specification
 
-**Status:** Verification library and local tests added; publisher/feed still disabled  
-**Last updated:** 2026-10-17  
+**Status:** Foundation implemented (client verification + demo)  
+**Last updated:** 2026-10-21  
 **Official domain (locked):** `bips4444.vercel.app`  
 **Key directory URL:** `https://bips4444.vercel.app/.well-known/bip-alert-keys.json`
 
@@ -22,8 +22,6 @@ Alert Shield is a **detection and response aid** for BIP members. It publishes s
 | Key directory | `https://bips4444.vercel.app/.well-known/bip-alert-keys.json` |
 | Allowlist | Only this host (and future custom domain if added) in alert `links` |
 
-**Current implementation status:** `lib/alert-shield.js` verifies signed envelopes using Ed25519, a stable canonical JSON representation, active key validity windows, expiry, reporter authorization, and strict HTTPS links to the official host. `test/alert-shield.test.js` covers signatures, tampering, expiry, revoked keys, phishing links, and dual-control severity. The public key directory remains empty, so no publisher is trusted and no live alert feed is enabled. Production HTTP status has not been independently verified.
-
 TLS private keys stay on Vercel — never in git or alert payloads.
 
 ---
@@ -35,55 +33,119 @@ TLS private keys stay on Vercel — never in git or alert payloads.
 | S0 | Info | Single publisher OK |
 | S1 | Notice | Single publisher OK |
 | S2 | Warning | Single publisher OK |
-| S3 | Critical | Requires signatures from two distinct trusted reporters |
-| S4 | Emergency | Requires signatures from two distinct trusted reporters |
+| S3 | Critical | Dual-control recommended |
+| S4 | Emergency | Dual-control recommended |
 
 ---
 
 ## 4. Alert schema & signed envelope
 
-Payload fields: `alertId`, `severity`, `title`, `summary`, `guidance[]`, `uncertainty`, `affectedScope`, `links[]` (official host only), `publishedAt`, `expiresAt`, `reporterId`, optional `replacesAlertId` / `cancelsAlertId`.
+**Payload** (canonical JSON string is what is signed):
 
-Envelope: `payload` + `signatures[]`, where each signature entry contains `keyId` and a Base64 Ed25519 signature over the canonical JSON payload. Key-directory entries contain `keyId`, `reporterId`, `status` (`active` or `revoked`), Base64 SPKI DER `publicKey`, `validFrom`, and `validUntil`. A valid primary-reporter signature is required for every alert; S3/S4 also require a second signature from a distinct trusted reporter. The verifier rejects expired alerts and links outside the exact official HTTPS hostname.
+```json
+{
+  "alertId": "string",
+  "severity": "S0|S1|S2|S3|S4",
+  "title": "string",
+  "summary": "string",
+  "guidance": ["string"],
+  "uncertainty": "string",
+  "affectedScope": "string",
+  "links": ["https://bips4444.vercel.app/..."],
+  "publishedAt": "ISO-8601",
+  "expiresAt": "ISO-8601",
+  "reporterId": "string",
+  "replacesAlertId": "optional",
+  "cancelsAlertId": "optional"
+}
+```
+
+**Envelope**:
+
+```json
+{
+  "payload": { ... },
+  "signatures": [
+    { "publicKeyId": "string", "signature": "<base64 Ed25519>" }
+  ]
+}
+```
+
+Clients verify each signature against the key directory before display.
 
 ---
 
 ## 5. Key directory format
 
-Served at the official URL above. **Public keys only.**
+Served at the official URL. **Public keys only.**
 
 ```json
 {
   "version": 1,
-  "updatedAt": "2026-10-16T00:00:00Z",
-  "keys": [],
-  "domainAllowlist": ["bips4444.vercel.app"]
+  "updatedAt": "ISO-8601",
+  "domainAllowlist": ["bips4444.vercel.app"],
+  "keys": [
+    {
+      "publicKeyId": "string",
+      "algorithm": "Ed25519",
+      "publicKey": "<base64 raw 32 bytes>",
+      "status": "active|revoked",
+      "note": "optional"
+    }
+  ]
 }
 ```
 
-Add publisher public keys only after offline key generation and independent verification. Rotate via a new `keyId`; revoke compromised keys immediately. Never commit private signing keys. Keep the directory empty until a controlled publisher-key ceremony is completed.
+Rotate via new `publicKeyId`; set compromised keys to `"status": "revoked"` immediately.
+
+**Current status:** Demo public key present for foundation testing. Private key was generated offline and **never committed**. Replace before any production use.
 
 ---
 
-## 6. Client verify (short)
+## 6. Client verification
 
-1. GET key directory over HTTPS from `bips4444.vercel.app`  
-2. Verify each alert signature with active keys  
-3. Enforce allowlist on links, expiry, severity caps  
-4. Reject unsigned / revoked / revoked-key alerts  
+Implemented in `public/js/alert-verify.js` (Web Crypto Ed25519):
+
+1. GET key directory over HTTPS
+2. Verify signatures against keys with `status === "active"`
+3. Enforce domain allowlist on `links`
+4. Reject expired alerts
+5. Warn (do not hard-fail) on S3/S4 with fewer than 2 valid signatures
+
+Demo page: `/alert-demo.html`
 
 ---
 
-## 7. Env vars (names only — values only on Vercel)
+## 7. Publisher (server)
 
-See `docs/OPS_ENV.md`. Never put Binance/Privy **secrets** in `NEXT_PUBLIC_*` or client bundles.
+Example: `scripts/alert-publisher-example.js`
+
+- Reads `ALERT_PUBLISHER_PRIVATE_KEY` from environment (PEM)
+- Never commits private keys
+- Outputs a signed envelope
 
 ---
 
 ## 8. Tests before production
 
-- [ ] Key directory 200 + valid JSON on official host  
-- [x] Signature / tampering / revoke / expiry / allowlist / dual-control tests passed in GitHub Actions run [39181224188](https://github.com/wadezigh96/BiP4444/actions/runs/39181224188)  
-- [x] S3/S4 dual-control enforced by verifier and covered by the passing test suite  
+- [x] Key directory structure + demo public key
+- [x] Client verification module (signature, expiry, allowlist)
+- [x] Demo page
+- [ ] Live key directory 200 on official host (after Vercel deploy)
+- [ ] S3/S4 dual-control hard enforcement (optional)
+- [ ] Key rotation / revoke tests
+- [ ] Independent review of signing key management
 
-**Security-first:** design + domain locked; feed not live until keys and deploy exist.
+**Security-first:** Foundation is in place. Do not treat the demo key or feed as production until real keys are generated offline, rotated into the directory, and the remaining gates pass.
+
+---
+
+## 9. Server-side verifier (PR #5)
+
+`lib/alert-shield.js` is stricter than the browser demo: canonical JSON,
+Ed25519 verification, key validity/revocation windows, expiry limits,
+official-domain-only HTTPS links, ambiguous key directories rejected, and
+S3/S4 alerts require signatures from two distinct trusted reporters.
+The production publisher key ceremony, an authenticated/fresh key directory,
+and production URL validation remain outstanding; no live signing service or
+alert feed is enabled by this merge.
