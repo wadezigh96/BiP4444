@@ -12,7 +12,7 @@ Provide an on-chain membership layer that:
 - Enforces a hard cap of **4,444** unique active BIP memberships.
 - Prevents duplicate membership for the same agent identity.
 - Makes membership status changes explicit and auditable.
-- Handles ownership changes of the underlying ERC-8004 agent.
+- Handles ownership changes of the underlying ERC-8004 agent (open question).
 - Protects administrator functions and defines an emergency procedure.
 - Supports **payment-gated registration** via backend relayer after B402 settle (path A).
 

@@ -26,7 +26,7 @@ contract BIPMembershipController is IBIPMembershipController {
 
     struct Membership {
         uint256 membershipId;
-        address registeredBy;
+        address registeredBy; // ERC-8004 owner at registration time
         uint64 registeredAt;
         bool active;
     }
@@ -273,5 +273,13 @@ contract BIPMembershipController is IBIPMembershipController {
         owner = msg.sender;
         pendingOwner = address(0);
         emit OwnershipTransferred(previousOwner, msg.sender);
+    }
+
+    /// @notice Set or update the Path A relayer address.
+    /// @dev Set to address(0) to disable registerFor.
+    function setRelayer(address newRelayer) external override onlyOwner {
+        address previous = relayer;
+        relayer = newRelayer;
+        emit RelayerUpdated(previous, newRelayer);
     }
 }
