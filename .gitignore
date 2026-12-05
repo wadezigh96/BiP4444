@@ -1,7 +1,7 @@
 # Foundry
 cache/
 out/
-lib/
+lib/forge-std/
 
 # Node
 node_modules/

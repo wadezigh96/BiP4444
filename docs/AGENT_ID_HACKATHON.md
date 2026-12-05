@@ -70,7 +70,7 @@ Three features most identity-gate projects do not have:
 1. **Founding 44 (free mint).** The first 44 distinct Agent ID operators
    claim an on-chain founding seat (`foundingSeatOf`, seats assigned in
    registration order, never reassigned). Founding wallets get the
-   BIP4444 membership fee (5 USDT via the x402 relayer) **waived** — the
+   BIP4444 membership fee (4 USDT via the x402 relayer) **waived** — the
    relayer checks `isFounding` on-chain before charging. A seat is a
    registry record, **not** an NFT (BIP4444 principle: no second passport
    NFT), is non-transferable, and promises no returns — only the fee

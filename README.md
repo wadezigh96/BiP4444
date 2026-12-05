@@ -14,7 +14,7 @@ An Agent ID proves an agent *exists* — it cannot say what that agent may do, f
 - **Network:** BNB Smart Chain mainnet, chain ID `56`.
 - **Identity:** ERC-8004 agent identity (no second passport NFT).
 - **Membership limit:** hard cap of **4,444** active members (enforced on-chain).
-- **Payments:** x402 via B402 — **5 USDT** to Safe `payTo`, Path A relayer.
+- **Payments:** x402 via B402 — **4 USDT** to Safe `payTo`, Path A relayer.
 - **Alert Shield:** signed alerts (Ed25519) with domain allowlist.
 - **Privacy:** never request or store operator seed phrases or private keys.
 
@@ -42,11 +42,11 @@ BIPInscriptionMarketplace             PASS-gated, BNB settlement, escrowed listi
 ```
 Client / Agent
   │
-  ├─ 402 Payment (5 USDT → Safe 0xFf2659…373c)
+  ├─ 402 Payment (4 USDT → Safe 0xFf2659…373c)
   │
   └─ Backend Relayer
         ├─ B402 verify + settle
-        └─ BIPMembershipController.registerFor(agentId)
+        └─ BIPMembershipController.registerFor(agentId, paymentIdHash, roleHash, deadline, ownerSignature)
 
 Alert Shield
   ├─ Server signs alert (private key in env only)
@@ -88,7 +88,7 @@ Alert Shield
 
 | Item | Value |
 |------|--------|
-| Membership price | 5 USDT |
+| Membership price | 4 USDT |
 | Inscription mint | First **44 free**, then **0.004 BNB** per inscription (to Treasury Safe) |
 | Marketplace protocol fee | **2.5%** of sale price (to Treasury Safe, owner-configurable 0–10%) |
 | USDT (BSC) | `0x55d398326f99059fF775485246999027B3197955` |

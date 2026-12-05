@@ -137,3 +137,15 @@ Example: `scripts/alert-publisher-example.js`
 - [ ] Independent review of signing key management
 
 **Security-first:** Foundation is in place. Do not treat the demo key or feed as production until real keys are generated offline, rotated into the directory, and the remaining gates pass.
+
+---
+
+## 9. Server-side verifier (PR #5)
+
+`lib/alert-shield.js` is stricter than the browser demo: canonical JSON,
+Ed25519 verification, key validity/revocation windows, expiry limits,
+official-domain-only HTTPS links, ambiguous key directories rejected, and
+S3/S4 alerts require signatures from two distinct trusted reporters.
+The production publisher key ceremony, an authenticated/fresh key directory,
+and production URL validation remain outstanding; no live signing service or
+alert feed is enabled by this merge.

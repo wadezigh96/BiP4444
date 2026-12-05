@@ -60,11 +60,11 @@ Then call `setRelayer` if not done in the script, and (recommended) transfer own
 ```
 User / Agent
     │
-    ├── Pays 5 USDT via x402 (B402) ──► Safe payTo
+    ├── Pays 4 USDT via x402 (B402) ──► Safe payTo
     │
     └── Backend Relayer
             ├── B402 verify + settle
-            └── BIPMembershipController.registerFor(agentId)
+            └── BIPMembershipController.registerFor(agentId, paymentIdHash, roleHash, deadline, ownerSignature)
 
 Alert Shield
     ├── Publisher signs alert (server, private key in env)

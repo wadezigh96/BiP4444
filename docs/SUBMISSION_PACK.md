@@ -211,7 +211,7 @@ for operators who already run an agent identity; do not put it in front
 of drive participants.
 
 Recruiting hook (rule-compliant): the first 44 registrants claim a
-**Founding 44 seat** — their BIP4444 membership fee (5 USDT) is waived,
+**Founding 44 seat** — their BIP4444 membership fee (4 USDT) is waived,
 verifiable on-chain via `isFounding`. That is a fee waiver, not a reward
 or a return: never promote it as earnings, and gas is still the user's.
 
